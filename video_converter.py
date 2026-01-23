@@ -2,6 +2,8 @@ import ffmpeg
 import sys
 import os
 
+SUPPORTED_FORMATS = (".mov", ".mp4", ".avi", ".mkv", ".wmv", ".flv", ".webm", ".m4v")
+
 def convert_video(input_path, output_dir="converted"):
     os.makedirs(output_dir, exist_ok=True)
     name, _ = os.path.splitext(os.path.basename(input_path))
@@ -48,8 +50,38 @@ def convert_video(input_path, output_dir="converted"):
         print(e.stderr.decode())
         raise e
 
+def convert_videos_batch(input_dir, output_dir="converted"):
+    os.makedirs(output_dir, exist_ok=True)
+    converted_count = 0
+    failed_count = 0
+
+    for filename in os.listdir(input_dir):
+        if filename.lower().endswith(SUPPORTED_FORMATS):
+            input_path = os.path.join(input_dir, filename)
+            print(f"\n🎬 Processing: {filename}")
+            try:
+                convert_video(input_path, output_dir)
+                converted_count += 1
+            except Exception as e:
+                print(f"❌ Failed to convert {filename}: {e}")
+                failed_count += 1
+
+    print(f"\n🎉 Done! {converted_count} videos converted.")
+    if failed_count > 0:
+        print(f"⚠️  {failed_count} videos failed.")
+
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("Usage: python video_converter.py <input_video>")
+        print("Usage: python video_converter.py <input_video_or_directory> [output_dir]")
+        print("  Single file: python video_converter.py video.mov")
+        print("  Batch mode:  python video_converter.py ./videos/")
     else:
-        convert_video(sys.argv[1])
+        input_path = sys.argv[1]
+        output_dir = sys.argv[2] if len(sys.argv) > 2 else "converted"
+
+        if os.path.isdir(input_path):
+            convert_videos_batch(input_path, output_dir)
+        elif os.path.isfile(input_path):
+            convert_video(input_path, output_dir)
+        else:
+            print(f"❌ Error: '{input_path}' is not a valid file or directory.")
